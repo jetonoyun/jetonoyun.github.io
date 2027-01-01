@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Sırtköy: Birleştir | Jeton</title><!--ara--><meta name="description" content="Kaplumbağanın sırtındaki köyü birleştirerek büyüt. Jeton’da ücretsiz, tarayıcıda, indirmeden oyna."><link rel="canonical" href="https://jetonoyun.github.io/oyunlar/birlestir/"><meta property="og:site_name" content="Jeton"><meta property="og:type" content="website"><meta property="og:url" content="https://jetonoyun.github.io/oyunlar/birlestir/"><meta property="og:title" content="Sırtköy: Birleştir | Jeton"><meta property="og:description" content="Kaplumbağanın sırtındaki köyü birleştirerek büyüt."><meta property="og:image" content="https://jetonoyun.github.io/kapak/birlestir.jpg"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Birleştir","description":"Kaplumbağanın sırtındaki köyü birleştirerek büyüt.","url":"https://jetonoyun.github.io/oyunlar/birlestir/","image":"https://jetonoyun.github.io/kapak/birlestir.jpg","inLanguage":"tr","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"Jeton","url":"https://jetonoyun.github.io/"}}</script><!--/ara-->
+<meta name="claude:search" content="Sırtköy, dev bir kaplumbağanın sırtında oynanan Türkçe 3D birleştirme oyunu. Kutu açılır, aynı iki bina sürüklenip birleştirilir ve çadır adım adım gökdelene dönüşür. Her birleştirme kaplumbağa Ada’yı ilerletir, dünyanın çalınan renklerini geri getirir. Beş bölge, beş kule, 24 bina. Merge, birleştirme, köy ve şehir kurma, bulmaca, rahatlatıcı mobil oyun.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="game.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body>
+<canvas id="c" aria-label="Ada’nın sırtındaki köy"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#f0a21a"/><circle cx="12" cy="11.3" r="9" fill="#ffd24a"/><path d="m12 5.5 1.7 3.6 3.9.5-2.9 2.7.8 3.900L12 14.300l-3.5 1.9.8-3.9-2.9-2.7 3.9-.5z" fill="#f0a21a"/></symbol>
+<symbol id="i-pop" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3.8" fill="#ffd2a6"/><path d="M1.5 20c0-5 3-7.5 7-7.500s7 2.5 7 7.500z" fill="#f0503c"/><circle cx="17" cy="9.5" r="3" fill="#ffd2a6"/><path d="M12.5 20c0-4 2-6 4.7-6s5.3 2 5.3 6z" fill="#3d8bf0"/></symbol>
+<symbol id="i-tow" viewBox="0 0 24 32"><path d="m5 31 2-19h10l2 19z" fill="#fff"/><path d="M6.3 18h11.300l.5 5H5.800zM5.3 28h13.300l.4 3H5z" fill="#f0503c"/><path d="M7 7h10v5H7z" fill="#ffd24a"/><path d="m12 0 7 7H5z" fill="#f0503c"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 2 3 11.500h5V21h8v-9.500h5z" fill="currentColor"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4h7.500c1 0 1.5.7 1.5 1.500V21c0-1-1-1.5-2-1.500H3zM21 4h-7.500c-1 0-1.5.7-1.5 1.500V21c0-1 1-1.5 2-1.500h7z" fill="currentColor"/></symbol>
+<symbol id="w-M" viewBox="0 0 64 64"><rect width="64" height="64" fill="#1c5a63"/><path d="M8 64c2-16 12-20 24-20s22 4 24 20z" fill="#e8674a"/><path d="M14 34C12 14 22 8 33 8s20 8 18 26c-1 10-4 16-4 16H18s-3-6-4-16z" fill="#3a2118"/><ellipse cx="32" cy="32" rx="13" ry="15" fill="#e6ab80"/><path d="M18 26c6-2 12-8 14-12 4 6 9 10 15 12-2-10-7-14-15-14s-13 5-14 14z" fill="#3a2118"/><g fill="#8ff0e4" stroke="#f0c070" stroke-width="2.2"><circle cx="24" cy="16" r="6"/><circle cx="40" cy="16" r="6"/></g><path d="M24.5 32h3m9 0h3" stroke="#241410" stroke-width="3" stroke-linecap="round"/><path d="M27 40c3 3 7 3 10 0" stroke="#a2513a" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="w-K" viewBox="0 0 64 64"><rect width="64" height="64" fill="#4c3a5e"/><path d="M6 64c2-15 12-18 26-18s24 3 26 18z" fill="#54707a"/><ellipse cx="32" cy="29" rx="14" ry="16" fill="#cf9470"/><path d="M17 30c0 24 8 29 15 29s15-5 15-29c-4 8-9 8-15 8s-11 0-15-8z" fill="#eceae2"/><path d="M17 24c0-12 7-17 15-17s15 5 15 17z" fill="#b5603a"/><path d="M15 23h34v4H15z" fill="#7d3f26"/><path d="M24 31h4" stroke="#241410" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="31" r="5" fill="#5ff2dc" stroke="#d9a35a" stroke-width="2.5"/><path d="M27 44h10" stroke="#a2513a" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="w-A" viewBox="0 0 64 64"><rect width="64" height="64" fill="#20484c"/><path d="M-2 66C0 34 14 16 34 16c18 0 28 12 28 24 0 9-8 12-20 13-10 1-14 6-16 13z" fill="#7f8a52"/><path d="M4 56C8 36 18 22 34 21" stroke="#5c663a" stroke-width="3" fill="none"/><path d="M40 47c10 0 17-2 20-6" stroke="#4a5230" stroke-width="2.5" fill="none"/><circle cx="40" cy="31" r="7" fill="#1a130c"/><circle cx="40" cy="31" r="5" fill="#e8982a"/><circle cx="41" cy="31" r="2.5" fill="#100a06"/><circle cx="42.5" cy="29" r="1.2" fill="#fff"/></symbol>
+<symbol id="w-S" viewBox="0 0 64 64"><rect width="64" height="64" fill="#122e36"/><path d="M8 32h6l4-12 6 26 6-34 6 38 6-24 4 10 3-4h7" stroke="#5ff2dc" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<header><div class="pill"><svg><use href="#i-coin"/></svg><b id="coin">0</b></div><div class="pill"><svg><use href="#i-pop"/></svg><b id="pop">0</b></div><button id="menuB" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></header>
+<div id="road"><span id="rL"></span><u><i id="bar"></i></u><svg id="tow"><use href="#i-tow"/></svg></div>
+<div id="wish"></div>
+<div id="float" aria-hidden="true"></div>
+<div id="combo" aria-hidden="true"></div>
+<div id="hand" hidden><p></p><svg viewBox="0 0 48 56"><path d="M17 26V8a5 5 0 0 1 10 0v14l12 3c4 1 5 4 5 7l-2 13c-1 5-4 8-9 8h-9c-4 0-6-2-8-5L6 35c-2-4 3-8 7-4z" fill="#fff" stroke="#3b2a4a" stroke-width="3" stroke-linejoin="round"/></svg></div>
+<div id="card" hidden><small></small><img alt=""><b></b></div>
+<div id="bubble" role="status"></div>
+<footer><button id="upB" class="side"><svg><use href="#i-up"/></svg>Güçler</button><button id="box"><span id="boxI"></span><b>Kutu aç</b><em id="boxN"></em><u><i id="boxT"></i></u></button><button id="bookB" class="side"><svg><use href="#i-book"/></svg>Albüm</button><div id="bin" hidden>Buraya bırak ve sat<b></b></div></footer>
+<div id="modal" hidden><article role="dialog" aria-modal="true" aria-labelledby="mT"><div id="mW"></div><h2 id="mT"></h2><p id="mP"></p><div id="mX"></div><div id="mB"></div></article></div>
+<div id="load"><h1>Sırtköy</h1><p id="loadT">Ada uyanıyor</p></div>
+<script type="module" src="main.js"></script>
+</body></html>

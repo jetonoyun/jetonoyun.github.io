@@ -1,0 +1,73 @@
+// Çift başlı kartal: gövde, iki boyun, kuyruk ve her biri ayrı tüylerden kurulu kanatlar.
+import * as THREE from 'three';
+import {U,V,clamp,lerp,smooth,rnd,srand,mat} from './gl.js';
+const col=h=>{ const c=new THREE.Color(h); return [c.r,c.g,c.b]; }, mix3=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
+const DARK=col('#2a1c15'), MID=col('#5f4430'), GOLD=col('#ab8450'), CREAM=col('#e6d8ba'), TURQ=col('#0fa79b'), BEAK=col('#e9a320'), HORN=col('#1c1a1e');
+// kemik: 0 gövde, 1 kuyruk, 2 sol baş, 3 sağ baş, 4 kanat (yansıması x işaretiyle)
+class Mesh{ constructor(){ this.p=[]; this.n=[]; this.c=[]; this.b=[]; this.r=[]; this.u=[]; }
+  v(p,n,c,b,r,u){ this.p.push(p.x,p.y,p.z); this.n.push(n.x,n.y,n.z); this.c.push(...c); this.b.push(...b); this.r.push(r.x,r.y,r.z); this.u.push(...u); }
+  tri(a,b,c){ this.v(...a); this.v(...b); this.v(...c); }
+  // kind: 1 tüy, 0 düz yüzey, 2 göz, 3 parlak boynuz, 4 çini
+  feather(root,dir,up,L,W,c0,c1,bone,wt,flex,fan,curve=.03,n=7){ dir=dir.clone().normalize(); const side=V().crossVectors(dir,up).normalize(), N=V().crossVectors(side,dir).normalize(), rows=[]; for(let i=0;i<=n;i++){ const t=i/n, w=W*(t<.12?lerp(.35,1,t/.12):t>.72?Math.sqrt(Math.max(0.015,1-((t-.72)/.28)**2)):1)*.5, m=root.clone().addScaledVector(dir,L*t).addScaledVector(N,curve*L*(t-t*t*1.6)), c=mix3(c0,c1,t), row=[]; for(const k of [-1,0,1]) row.push([m.clone().addScaledVector(side,k*w).addScaledVector(N,-Math.abs(k)*w*.16),N.clone().addScaledVector(side,k*.32).normalize(),c,[bone,wt,flex*L,fan],root,[k,t,1]]); rows.push(row); }
+    for(let i=0;i<n;i++) for(let k=0;k<2;k++){ const a=rows[i][k],b=rows[i][k+1],c=rows[i+1][k],d=rows[i+1][k+1]; this.tri(a,b,d); this.tri(a,d,c); } }
+  tube(path,rad,seg,cf,bone,wf,kind=0,sq=1){ const q=path.length, rings=[]; for(let i=0;i<q;i++){ const d=V().subVectors(path[Math.min(q-1,i+1)],path[Math.max(0,i-1)]).normalize(), s=V().crossVectors(d,V(0,1,0)).normalize(), u=V().crossVectors(s,d), r=[]; for(let k=0;k<=seg;k++){ const a=k/seg*6.2832, n=s.clone().multiplyScalar(Math.cos(a)).addScaledVector(u,Math.sin(a)); r.push([path[i].clone().addScaledVector(s,Math.cos(a)*rad[i]).addScaledVector(u,Math.sin(a)*rad[i]*sq),n,cf(i/(q-1),Math.sin(a)),[bone,wf?wf(i/(q-1)):1,0,0],null,[k/seg*rad[i]*8,i/(q-1)*8,kind]]); } r.forEach(e=>e[4]=e[0]); rings.push(r); }
+    for(let i=0;i<q-1;i++) for(let k=0;k<seg;k++){ const a=rings[i][k],b=rings[i][k+1],c=rings[i+1][k],d=rings[i+1][k+1]; this.tri(a,c,d); this.tri(a,d,b); } return rings; }
+  ball(o,rx,ry,rz,c,bone,wt,kind){ const g=new THREE.SphereGeometry(1,14,10).toNonIndexed(), p=g.attributes.position; for(let i=0;i<p.count;i++){ const e=V(p.getX(i),p.getY(i),p.getZ(i)), q=V(o.x+e.x*rx,o.y+e.y*ry,o.z+e.z*rz); this.v(q,V(e.x/rx,e.y/ry,e.z/rz).normalize(),typeof c==='function'?c(e):c,[bone,wt,0,0],q,[0,0,kind]); } }
+  mesh(m){ const g=new THREE.BufferGeometry(); for(const [k,a,n] of [['position',this.p,3],['normal',this.n,3],['aC',this.c,3],['aB',this.b,4],['aRt',this.r,3],['aU',this.u,3]]) g.setAttribute(k,new THREE.Float32BufferAttribute(a,n)); return new THREE.Mesh(g,m); } }
+const S=V(.75,.42,-1.05), W=V(5.9,.55,-2.05), HT=V(8.5,.5,-1.65);
+function wing(M,s){ const at=(t)=>t<.6?S.clone().lerp(W,t/.6):W.clone().lerp(HT,(t-.6)/.4), F=V(0,1,0), f=(root,dir,L,wd,c0,c1,flex,fan,roll=.09,cv)=>{ const up=V(-roll,1,roll*.3).normalize(); const st=M.p.length/3; M.feather(root,dir,up,L,wd,c0,c1,4,1,flex,fan,cv); if(s<0) flip(M,st); };
+  // kol
+  { const st=M.p.length/3, pa=[], ra=[]; for(let i=0;i<=14;i++){ const t=i/14; pa.push(at(t).add(V(0,-.02,.12+.3*Math.sin(Math.min(1,t/.6)*3.14)*.8))); ra.push(lerp(.50,.10,Math.pow(t,.7))); } M.tube(pa,ra,10,(t,y)=>mix3(y>0?MID:GOLD,DARK,t*.5),4,null,0,.75); if(s<0) flip(M,st); }
+  // birincil uçuş tüyleri: elin ucundan yelpaze
+  for(let i=0;i<10;i++){ const t=i/9, a=lerp(.50,1.40,Math.pow(t,.9)), r=W.clone().lerp(HT,t).add(V(0,-.02+i*.016,.15)); f(r,V(Math.sin(a),0,Math.cos(a)),lerp(5.2,7.2,Math.sin(Math.min(1,t*1.25)*1.57))*(i>7?.93:1),lerp(1.12,.80,t),mix3(MID,DARK,.35),mix3(DARK,HORN,.6),.052,1-t,.10,.02); }
+  // ikincil tüyler
+  for(let i=0;i<15;i++){ const t=i/14, r=V(1.0,.36,-.35).lerp(V(5.9,.50,-1.75),t), a=lerp(.0,.46,t*t); f(r.add(V(0,i*.010,0)),V(Math.sin(a),-.02,Math.cos(a)),lerp(3.7,5.0,Math.sin(t*2.2)*.7+t*.3),.74,MID,DARK,.022,1-t*.4); }
+  // örtü tüyleri: üstte üç sıra, altta iki sıra
+  for(const [n,L,wd,zo,y,ca,cb] of [[30,2.35,.62,.35,.10,MID,mix3(MID,DARK,.55)],[34,1.45,.52,.12,.19,mix3(MID,GOLD,.45),MID],[38,.9,.44,-.08,.27,GOLD,mix3(MID,GOLD,.5)],[42,.62,.36,-.24,.31,mix3(GOLD,CREAM,.25),GOLD],[26,2.0,.62,.35,-.13,CREAM,GOLD],[30,1.15,.5,.08,-.19,mix3(GOLD,CREAM,.6),mix3(GOLD,MID,.4)]]) for(let i=0;i<n;i++){ const t=(i+.5)/n*.97, p=at(t), a=lerp(.02,1.22,Math.pow(t,1.9))+rnd(-.05,.05), taper=1-.45*smooth(.6,1,t); f(p.add(V(0,y*(1-t*.55)+rnd(.02),zo*(1-t*.5))),V(Math.sin(a),y>0?-.05:.04,Math.cos(a)),L*taper*rnd(.92,1.08)*(t<.15?.85:1),wd,ca,cb,.012,(1-t)*.3); }
+  // alula: bilekteki küçük turkuaz tüyler
+  for(let i=0;i<4;i++) f(W.clone().add(V(.05+i*.22,.24-i*.02,-.18)),V(1,.02,.18+i*.1),1.5-i*.18,.34,TURQ,mix3(TURQ,DARK,.35),.03,0); }
+function flip(M,st){ for(let i=st;i<M.p.length/3;i++){ M.p[i*3]*=-1; M.n[i*3]*=-1; M.r[i*3]*=-1; } }
+const ELOC=[[0,.02,3.0,.10],[0,.06,2.5,.42],[0,.08,1.7,.78],[0,.05,.7,1.06],[0,.03,-.3,1.16],[0,.10,-1.2,1.02],[0,.24,-1.9,.72],[0,.34,-2.3,.34]];
+const NECK=s=>[[.22*s,.28,-1.35,.66],[.46*s,.50,-2.05,.58],[.74*s,.86,-2.75,.47],[.98*s,1.20,-3.35,.41],[1.12*s,1.40,-3.85,.40]];
+export function makeEagle(){ srand(5); const M=new Mesh(), pt=a=>V(a[0],a[1],a[2]); M.tube(ELOC.map(pt),ELOC.map(a=>a[3]),18,(t,y)=>mix3(y>0?MID:CREAM,DARK,y>0?.35:.0),0,null,0,.92);
+  // gövde tüyleri
+  const cover=(path,n,L,W1,bone,wf,cf)=>{ for(let i=0;i<n;i++){ const t=Math.pow((i+rnd())/n,bone>1?1.35:1)*(path.length-1.02), k=Math.floor(t), f=t-k, a=path[k], b=path[k+1], c=pt(a).lerp(pt(b),f), r=lerp(a[3],b[3],f), d=V().subVectors(pt(b),pt(a)).normalize(), s=V().crossVectors(d,V(0,1,0)).normalize(), u=V().crossVectors(s,d), g=i*2.399, nn=s.multiplyScalar(Math.cos(g)).addScaledVector(u,Math.sin(g)); if(bone===0&&d.z>0) d.negate(); const back=d.clone(); if(back.z<0) back.negate(); M.feather(c.addScaledVector(nn,r*.95),back.addScaledVector(nn,.13),nn,L*rnd(.85,1.15),W1,...cf(nn.y,t/path.length),bone,wf(t/(path.length-1)),.0,0,.0,3); } };
+  cover(ELOC,520,.78,.36,0,()=>1,(y)=>y>.1?[mix3(MID,GOLD,.3),mix3(MID,DARK,.5)]:[CREAM,mix3(GOLD,CREAM,.3)]);
+  for(const s of [-1,1]){ const b=s<0?2:3, N=NECK(s), wt=t=>smooth(.15,1,t); M.tube(N.map(pt),N.map(a=>a[3]),14,(t,y)=>mix3(mix3(MID,GOLD,.35),GOLD,t),b,wt); cover(N,430,.70,.30,b,wt,(y,t)=>[mix3(GOLD,CREAM,.35),mix3(GOLD,MID,.35+.3*(1-t))]);
+    // baş, kaş, gaga, göz, tepelik
+    const h=pt(N[4]).add(V(0,.10,-.32)); M.ball(h,.45,.43,.60,e=>mix3(CREAM,GOLD,clamp(.5+e.z*.6)),b,1,0);
+    for(let i=0;i<54;i++){ const a=rnd(6.283), z=rnd(-.35,.55), r=Math.sqrt(1-(z/.62)**2*.8), n=V(Math.cos(a),Math.sin(a),z*.6).normalize(); if(z<-.1&&Math.abs(n.y)<.55) continue; M.feather(h.clone().add(V(Math.cos(a)*.43*r,Math.sin(a)*.41*r,z)),V(n.x*.25,n.y*.25,1),n,.42,.19,CREAM,GOLD,b,1,0,0,0,3); }
+    for(const q of [-1,1]){ M.ball(h.clone().add(V(q*.37,.10,-.26)),.10,.10,.115,[1,.55,.05],b,1,2); M.ball(h.clone().add(V(q*.43,.10,-.29)),.055,.06,.07,HORN,b,1,3); M.feather(h.clone().add(V(q*.30,.25,-.48)),V(q*.25,.22,1),V(q*.5,1,0),.62,.22,DARK,MID,b,1,0,0,.0,3); for(let i=0;i<3;i++) M.feather(h.clone().add(V(q*(.16+.05*i),.34-.04*i,.02+.12*i)),V(q*.28,.72-.18*i,.8),V(q*.4,.6,-.6),.95-.15*i,.20,GOLD,DARK,b,1,0,0,.06,4); }
+    const bk=[],br=[]; for(let i=0;i<=9;i++){ const t=i/9; bk.push(h.clone().add(V(0,-.03-.60*Math.pow(t,3.2)+.05*Math.sin(t*3),-.46-.68*Math.sin(t*1.45)))); br.push(lerp(.235,.012,Math.pow(t,1.15))); } M.tube(bk,br,12,t=>mix3(BEAK,HORN,smooth(.55,1,t)),b,null,3,1.1); const lb=[],lr=[]; for(let i=0;i<=5;i++){ const t=i/5; lb.push(h.clone().add(V(0,-.17-.05*t,-.42-.42*t))); lr.push(lerp(.15,.02,t)); } M.tube(lb,lr,8,()=>mix3(BEAK,MID,.3),b,null,3,.6);
+    // Selçuklu gerdanlığı
+    const ring=(k,r,w,c)=>{ const a=pt(N[k]), d=V().subVectors(pt(N[k+1]),a).normalize(), s1=V().crossVectors(d,V(0,1,0)).normalize(), u=V().crossVectors(s1,d), pa=[]; for(let i=0;i<=22;i++){ const g=i/22*6.283; pa.push(a.clone().addScaledVector(s1,Math.cos(g)*r).addScaledVector(u,Math.sin(g)*r)); } M.tube(pa,pa.map(()=>w),6,()=>c,b,()=>wt(k/4),4); }; ring(1,.70,.085,TURQ); ring(1,.72,.035,[1,.62,.12]); }
+  // kuyruk
+  for(let i=0;i<14;i++){ const t=i/13*2-1; M.feather(V(t*.42,.08+.05*(1-Math.abs(t)),2.35),V(t*.62,0,1),V(t*.12,1,0),lerp(5.0,4.3,t*t),.80,mix3(CREAM,GOLD,.5),DARK,1,1,.018,t,.02); } for(const y of [.16,-.06]) for(let i=0;i<12;i++){ const t=i/11*2-1; M.feather(V(t*.42,y+.05,1.95),V(t*.5,0,1),V(t*.2,1,0),1.9,.55,y>0?MID:CREAM,y>0?DARK:GOLD,1,1,.01,t*.7,.02,5); }
+  // toplanmış pençeler
+  for(const s of [-1,1]){ M.tube([V(s*.5,-.55,.7),V(s*.55,-.95,1.35),V(s*.5,-.92,2.1)],[.42,.30,.14],10,t=>mix3(CREAM,GOLD,t),0); for(let i=-1;i<3;i++){ const x=s*.5+(i-.5)*.13; M.tube([V(s*.5,-.92,2.0),V(x,-1.02,2.35),V(x,-1.06,2.65),V(x,-1.18,2.85)],[.11,.09,.07,.015],7,t=>mix3(BEAK,HORN,smooth(.6,.8,t)),0,null,3); } }
+  wing(M,1); wing(M,-1);
+  const un={uTh:{value:new THREE.Vector4()},uSw:{value:new THREE.Vector4()},uTail:{value:V()},uHL:{value:V()},uHR:{value:V()}};
+  const m=mat(`attribute vec3 aC,aRt,aU; attribute vec4 aB; uniform vec4 uTh,uSw; uniform vec3 uTail,uHL,uHR; varying vec3 vP,vN,vC,vU; varying float vB,vK;
+vec2 r2(vec2 v,float a){ float c=cos(a),s=sin(a); return vec2(v.x*c-v.y*s,v.x*s+v.y*c); }
+void main(){ vec3 p=position,n=normal; vU=aU; vC=aC; vB=aB.x; vK=step(6.,abs(aRt.x))*step(.2,aB.z);
+  if(aB.x>3.5){ float s=sign(aRt.x); p.x*=s; n.x*=s; vec3 r=aRt; r.x*=s; float th=s>0.?uTh.x:uTh.y, th2=s>0.?uTh.z:uTh.w; vec3 S=vec3(.75,.42,-1.05),W=vec3(5.9,.55,-2.05);
+    vec3 v=p-r; float fa=aB.w*uSw.z; v.xz=r2(v.xz,fa); n.xz=r2(n.xz,fa); float t=aU.z>.5&&aU.z<1.5?aU.y:0.; float fl=aB.z*uSw.w*t*t; v.y+=fl; v.x-=abs(fl)*.18*t*step(5.5,r.x); n.x-=fl*.10*step(5.5,r.x); n.z-=fl*.05;
+    float w=smoothstep(4.6,6.8,r.x); vec3 q=r+v, o=q-W, n2=n; o.xz=r2(o.xz,uSw.y); o.xy=r2(o.xy,th2); n2.xz=r2(n2.xz,uSw.y); n2.xy=r2(n2.xy,th2); q=mix(q,W+o,w); n=mix(n,n2,w);
+    o=q-S; o.xz=r2(o.xz,uSw.x); n.xz=r2(n.xz,uSw.x); o.xy=r2(o.xy,th); n.xy=r2(n.xy,th); float in1=smoothstep(3.,0.,r.x); q=S+o; p=q; p.x*=s; n.x*=s; }
+  else if(aB.x>.5&&aB.x<1.5){ vec3 v=p-aRt; float a=-aB.w*uTail.z; v.xz=r2(v.xz,a); float t=aU.y; v.y+=aB.z*t*t*uTail.x*2.; p=aRt+v; vec3 o=p-vec3(0.,.05,1.9); o.yz=r2(o.yz,uTail.x); n.yz=r2(n.yz,uTail.x); o.xy=r2(o.xy,uTail.y); n.xy=r2(n.xy,uTail.y); p=o+vec3(0.,.05,1.9); }
+  else if(aB.x>1.5){ vec3 h=aB.x<2.5?uHL:uHR; float s=aB.x<2.5?-1.:1.; vec3 c=vec3(.5*s,.55,-1.9); vec3 o=p-c; o.xz=r2(o.xz,h.x*aB.y); n.xz=r2(n.xz,h.x*aB.y); o.yz=r2(o.yz,h.y*aB.y); n.yz=r2(n.yz,h.y*aB.y); p=o+c; }
+  vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*w; }`,
+`varying vec3 vP,vN,vC,vU; varying float vB,vK; void main(){ vec3 N=normalize(vN), V1=normalize(cameraPosition-vP); bool back=dot(N,V1)<0.; vec3 G=N; if(!gl_FrontFacing&&vU.z<.5||back) N=-N; float k=vU.z; vec3 c=vC; float tr=0., ao=1.;
+  if(k>.5&&k<1.5){ float u=vU.x,t=vU.y; float fw=fwidth(t*46.+abs(u)*7.); float b=sin((t*46.-abs(u)*7.)*3.1416); float bk=smoothstep(1.2,.3,fw); c*=1.+.16*b*bk; c*=mix(.72,1.08,smoothstep(1.02,.45,abs(u))); c=mix(c,c*1.75+.03,smoothstep(.085,.03,abs(u))*(1.-t*.7)); ao=mix(.55,1.,smoothstep(0.,.45,t));
+    float bar=smoothstep(.35,.65,sin(t*26.+u*u*1.5)*.5+.5)*step(3.5,vB); if(back&&vB>.5) c=mix(c*1.5+vec3(.10,.075,.045),c*.8,bar*.6); if(vB>.5&&vB<1.5) c=mix(c,vec3(.02,.33,.31),.85*smoothstep(.80,.82,t)*smoothstep(.89,.87,t)); if(vB>3.5) c=mix(c,vec3(.02,.33,.31),.85*vK*smoothstep(.84,.86,t)*smoothstep(.93,.91,t)); tr=.75; }
+  else if(k<.5){ float s=vn(vU.xy*2.2); c*=.75+.45*s; }
+  float sh=1.; { vec3 L=uSun; } float d=max(dot(N,uSun),0.); vec3 o=c*(uSunC*(d*.92+.10*tr)+mix(uAmbG*1.25,uAmbS,N.y*.5+.5)*ao); float bl=max(dot(-N,uSun),0.); o+=c*vec3(1.35,.85,.45)*uSunC*bl*tr*.62;
+  vec3 H=normalize(V1+uSun); float F=pow(1.-max(dot(N,V1),0.),4.); if(k>1.5){ o+=uSunC*min(ggx(N,H,.28),6.)*.12+sky(reflect(-V1,N))*(.06+F*.5); if(k<2.5) o+=c*(.5+uNight*1.6); if(k>3.5) o+=c*(.12+uNight*1.2); } else o+=(uSunC*pow(max(dot(N,H),0.),22.)*.10+uAmbS*F*.35)*(c+.12);
+  o+=uSunC*F*pow(max(dot(-V1,uSun),0.),3.)*.55*(c+.15); o+=uNight*(c*vec3(.55,.42,.28)+vec3(.05,.20,.19)*F*.3); gl_FragColor=vec4(o,1.); }`,un,{side:THREE.DoubleSide});
+  const mesh=M.mesh(m); mesh.frustumCulled=false; mesh.userData.noShadow=true; const root=new THREE.Group(); root.rotation.order='YXZ'; root.add(mesh); let ph=0, amp=0, tuck=0, ld=0, lh=[0,0,0,0], hT=0, tl=0; const S1={beat:0,phase:0,down:0};
+  // Kanat vuruşu: omuz önde, bilek geriden gelir; yukarı çıkarken el kapanır
+  root.userData.pose=(dt,f)=>{ amp+=(f.flap-amp)*Math.min(1,dt*(f.flap>amp?6:2.6)); tuck+=(f.tuck-tuck)*Math.min(1,dt*4.5); const was=ph; ph+=dt*(5.0+2.4*f.flap-f.v*.008); S1.beat=amp>.25&&Math.floor((ph-1.57)/6.2832)!==Math.floor((was-1.57)/6.2832); const dn=Math.max(0,-Math.cos(ph)); S1.down=dn*amp; const s=Math.sin(ph), g=.13+.02*Math.sin(U.uT.value*.9), th=g*(1-amp)+amp*(.10+.66*s), th2=-.05*(1-amp)+amp*(-.10+.52*Math.sin(ph-1.05)), up=Math.max(0,Math.cos(ph-.3))*amp; ld+=((.75+f.g*.5+dn*amp*2.6-up*1.7+Math.sin(U.uT.value*23)*.05*smooth(45,95,f.v))*(1-tuck*.75)-ld)*Math.min(1,dt*16);
+    const rl=f.roll*.16; un.uTh.value.set(lerp(th,-.10,tuck)-rl,lerp(th,-.10,tuck)+rl,lerp(th2,-.16,tuck)-rl*.6,lerp(th2,-.16,tuck)+rl*.6); un.uSw.value.set(lerp(.02+up*.10,.42,tuck),lerp(.03+up*.62,1.12,tuck),lerp(up*.12,.52,tuck),ld); U.uEW.value=lerp(1,.5,tuck);
+    tl+=(f.pitchV*1.1-tl)*Math.min(1,dt*5); un.uTail.value.set(clamp(tl+.05+S1.down*.12,-.5,.5),-f.roll*.55+Math.sin(U.uT.value*1.3)*.03,lerp(.30+Math.abs(f.roll)*.25+f.brake*.35,-.42,tuck)); hT-=dt; if(hT<0){ hT=rnd(1.2,3.4); lh[2]=rnd(-.15,.45); lh[3]=rnd(-.15,.45); } lh[0]+=(-lh[2]+f.roll*.35-lh[0])*Math.min(1,dt*3); lh[1]+=(lh[3]+f.roll*.35-lh[1])*Math.min(1,dt*3); const b=-S1.down*.10+Math.sin(ph)*amp*.05, cry=f.cry*.35; un.uHL.value.set(-lh[0]*-1*(1-tuck*.8),b-tuck*.22+cry,0); un.uHR.value.set(lh[1]*(1-tuck*.8),b-tuck*.22+cry,0); mesh.position.y=amp*(-.55*s)+.12*Math.sin(U.uT.value*1.1); mesh.rotation.x=amp*Math.cos(ph)*-.045; return S1; }; root.userData.tri=M.p.length/9; root.userData.mesh=mesh; return root; }
+// Kanat ucu, iz çizgisi için
+export const tip=(root,s,out)=>out.set(s*13.2,1.4,1).applyMatrix4(root.matrixWorld);

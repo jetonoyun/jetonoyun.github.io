@@ -1,0 +1,81 @@
+// Yarış: sürücüler (yapay), çarpışmalar, sıralama. Çizimden bağımsız.
+import {Arac,TIP,G} from './fizik.js';
+const kis=(x,a,b)=>x<a?a:x>b?b:x, sm=(a,b,x)=>{ const t=kis((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+// ---- hız çizelgesi: her araba tipi için yarış çizgisi boyunca çıkılabilecek hız
+// yanal verim: arabanın ölçülen viraj sınırı / zemin sürtünmesi (toprak-asfalt, kar)
+const YE={poyraz:[.90,.93],lodos:[.88,.89],karayel:[.86,.93],meltem:[.84,.855],yildiz:[.91,.855],boran:[.84,.93]};
+export function hizCizelge(D,tip,beceri=1){ const t=TIP[tip],n=D.n,ds=D.ds,V=new Float32Array(n),K=new Float32Array(n),MU=new Float32Array(n),yv=new Float32Array(n),o={}; for(let i=0;i<n;i++){ const a=(i-5+n)%n,b=(i+5)%n; yv[i]=(D.py[a]+D.py[b]-2*D.py[i])/(25*ds*ds); }
+  for(let i=0;i<n;i++){ const e=D.pcz[i],x=D.px[i]-D.tz[i]*e,z=D.pz[i]+D.tx[i]*e; D.yuzey(x,z,i,e,D.yukseklik(x,z),o); const krl=o.kar>.5||o.tur==='buz',kk=krl?t.kk:t.mk; MU[i]=o.mu*YE[tip][krl?1:0]; let y=0; for(let q=-4;q<=4;q++) y+=yv[(i+q+n)%n]/9; const kv=Math.max(0,-y),m=MU[i]*.955*beceri; K[i]=Math.abs(D.pkc[i]); V[i]=Math.min(t.vm/3.6,Math.sqrt(m*G/(K[i]+m*kv*.8+1e-5))); if(o.su>.12) V[i]=Math.min(V[i],25); }
+  for(let tur=0;tur<2;tur++) for(let i=n-1;i>=0;i--){ const j=(i+1)%n,v=V[j],m=MU[i]*.96*beceri*G,al=v*v*K[i],eg=(D.py[(i+3)%n]-D.py[(i-3+n)%n])/(6*ds),a=Math.max(1.2,Math.sqrt(Math.max(m*m*.06,m*m-al*al))*.80+eg*G); V[i]=Math.min(V[i],Math.sqrt(v*v+2*a*ds)); }
+  return {V,MU}; }
+
+export class Surucu{
+  constructor(a,D,ops={}){ this.a=a; this.D=D; this.bec=ops.bec??.95; const h=hizCizelge(D,a.ad,1); this.V=h.V; this.MU=h.MU; this.of=0; this.hof=0; this.tohum=ops.tohum??1; this.hs=ops.hs??26; this.ht=8+this.hs*((this.tohum*.618)%1); this.hg=0; this.t=this.tohum*7.3; this.lastik=1; this.sik=0; this.kon={i:-1,d:0,s:0}; }
+  adim(dt,L,onde){ const a=this.a,D=this.D,p=a.p,v=a.v,n=D.n; this.t+=dt; const i=a.kon.i,vf=Math.max(0,a.hiz),hz=Math.hypot(v[0],v[2]);
+    // --- yanal hedef: çizgi + kaçınma + doğal salınım
+    const lim=k=>D.pw[k]-1.15; let ho=.35*Math.sin(this.t*.31+this.tohum*2.1)+.25*Math.sin(this.t*.83+this.tohum), kes=1e9; const cz=D.pcz[i],dn=a.kon.d; let sol=false,sag=false,gec=0;
+    for(const b of L){ if(b===a) continue; let ds=b.kon.s-a.kon.s; if(ds>D.L/2) ds-=D.L; if(ds<-D.L/2) ds+=D.L; const dd=b.kon.d-dn,vb=Math.max(0,b.hiz),yan=a.t.hw+b.t.hw,boy=a.t.hl+b.t.hl; if(ds>-boy-1&&ds<boy+1.5){ if(Math.abs(dd)<yan+1.1){ const it=(yan+1.1-Math.abs(dd))*(dd>0?-1:1); gec+=it*1.1; } }
+      else if(ds>0&&ds<boy+3+vf*.85&&vf>vb-1){ const kap=vf-vb, ort=b.kon.d; if(Math.abs(ort-(cz+this.of))<yan+.6){ // önümde: hangi yan boş?
+          const k=(b.kon.i+4)%n,sl=lim(k)-ort,sr=ort+lim(k); const yer=yan+.45; const s2=dn>ort?1:-1; let sec=Math.max(sl,sr)>yer?(sl>yer&&sr>yer?(Math.abs(D.pkc[k])>.006?(D.pkc[k]>0?-1:1)*-1:s2):(sl>sr?1:-1)):0; if(sec){ gec+=(ort+sec*yer)-(cz+ho)-gec; } if(Math.abs(dd)<yan+.15) kes=Math.min(kes,vb+Math.max(0,ds-boy-.6)*.9); } } }
+    this.hof+=(kis(gec,-6,6)+ho-this.hof)*Math.min(1,dt*(Math.abs(gec)>.2?3.2:1.1)); this.of=this.hof;
+    // --- hedef nokta
+    const Ld=5.5+.42*vf,j=(i+Math.round(Ld/D.ds))%n; const e=kis(D.pcz[j]+this.of,-lim(j),lim(j)); const x=D.px[j]-D.tz[j]*e,z=D.pz[j]+D.tx[j]*e; const dx=x-p[0],dz=z-p[2]; const R=a.R,fx=R[2],fz=R[8]; let hx=fx,hz2=fz; if(hz>4){ const w=.72; hx=fx*(1-w)+v[0]/hz*w; hz2=fz*(1-w)+v[2]/hz*w; } const l=1/Math.hypot(hx,hz2); hx*=l; hz2*=l; const on=dx*hx+dz*hz2,yn=dx*hz2-dz*hx; // +sol
+    const al=Math.atan2(yn,on),kd=2*Math.sin(al)/Math.max(4,Math.hypot(dx,dz)),mu=a._mu??.6; let dir=kd*Math.max(vf,6)**2/(mu*G)*1.12+(-a.wy+kd*vf)*.05; if(vf<6) dir=al*2.2; a.dir=kis(dir,-1,1); a.dirHiz=6.5;
+    // --- hız
+    const b=this.bec*this.lastik*(1+.012*Math.sin(this.t*.19+this.tohum*3)); const k1=(i+Math.round(vf*.16/D.ds)+1)%n; let hv=this.V[k1]*Math.sqrt(b)*(b>1?1:1); const sap=Math.abs(dn-kis(cz+this.of,-lim(i),lim(i))); hv*=1-.05*kis(sap-1,0,3); const dis_=(dn-(cz+this.of))*(D.pkc[i]>0?-1:1); if(Math.abs(D.pkc[i])>.008&&dis_>.9&&Math.abs(a.gdir)>.8) hv*=1-.12*kis(dis_-.9,0,2); hv=Math.min(hv,kes); const be=Math.abs(Math.atan2(a.vl||0,Math.max(vf,1))); // arada bir insanca hata: gazı erken kes ya da virajı biraz geniş al
+    if((this.ht-=dt)<=0){ this.ht=this.hs*(.6+.8*((Math.sin(this.t*91.7+this.tohum)*43758.5)%1+1)%1.4); this.hg=1.1+.5*Math.sin(this.t*7); } if(this.hg>0){ this.hg-=dt; hv*=.87; } const f=hv-vf; a.gaz=kis(f*.45+.18,0,1)*(1-.75*sm(.30,.75,be)); a.fren=f<-1?kis((-f-1)*.22,0,1)*(1-.6*sm(.25,.6,be)):0; a.elf=0; if(vf<2&&hv>4) a.gaz=1;
+    // --- sıkışma
+    if(!a.kilit&&hz<1.8) this.sik+=dt; else this.sik=Math.max(0,this.sik-dt*2); return this.sik>3.2; }
+}
+
+// ---- insan sürücüye hafif yol desteği: gidiş yönünü yolun kıvrımına yaklaştırır (yanal konuma karışmaz)
+export function yolDestek(a,D,dir,g){ const v=a.v,h=Math.hypot(v[0],v[2]),vf=a.hiz; if(g<=0||vf<5) return dir; const i=a.kon.i,n=D.n,Ld=4.5+.40*vf,j=(i+Math.round(Ld/D.ds))%n,w=D.pw[j]-1.0,e=kis(a.kon.d,-w,w),dx=D.px[j]-D.tz[j]*e-a.p[0],dz=D.pz[j]+D.tx[j]*e-a.p[2],R=a.R; let hx=R[2]*.35+v[0]/h*.65,hz=R[8]*.35+v[2]/h*.65; const l=1/Math.hypot(hx,hz); hx*=l; hz*=l; const al=Math.atan2(dx*hz-dz*hx,dx*hx+dz*hz); if(Math.abs(al)>1.2) return dir; const kd=2*Math.sin(al)/Math.max(4,Math.hypot(dx,dz)),mu=a._mu??.6; const dis=sm(-.4,1.6,Math.abs(a.kon.d)-D.pw[i]); g=Math.min(.75,g*(1+1.6*dis)+.10*dis); const y=kis(kd*vf*vf/(mu*G)*1.1+(kd*vf-a.wy)*.10,-1,1); const c=dir*y<0?1-.75*Math.abs(dir):1; return kis(dir+g*y*c*(1-.45*Math.abs(dir)),-1,1); }
+
+// ---- viraj yardımı (yalnız oyuncu): viraja fazla hızlı giriliyorsa gazı keser, hafifçe frenler. g 0..1; on: direksiyon kırılmadan, viraja gelirken payı
+export function virajDestek(a,D,g,on=0){ const V=a.sur?.V; if(!V||g<=0||a.hiz<7||a.elf>.3) return; const vf=a.hiz,i=a.kon.i,n=D.n,q=Math.round(vf*.30/D.ds),vt=Math.min(V[(i+q)%n],V[(i+(q>>1))%n]),as=vf/vt-1; if(as<=0) return; const k=D.pkc[(i+q)%n],kr=sm(.15,.55,a.gdir*(k>0?1:-1))*sm(.004,.012,Math.abs(k)),t=g*Math.max(kr,on*sm(.04,.18,as)); if(t<=0) return; a.gaz*=1-t*sm(0,.07,as); a.fren=Math.max(a.fren,t*Math.min(.45,as*2.6)); }
+
+// ---- duran engeller: {x,z,r,y0,y1,tur} daire; {x1,z1,x2,z2,...} duvar
+export class Engel{
+  constructor(){ this.g=new Map(); this.L=[]; } ekle(o){ const i=this.L.push(o)-1,b=o.x1===undefined?[o.x-o.r,o.z-o.r,o.x+o.r,o.z+o.r]:[Math.min(o.x1,o.x2)-.4,Math.min(o.z1,o.z2)-.4,Math.max(o.x1,o.x2)+.4,Math.max(o.z1,o.z2)+.4]; o.id=i; for(let a=Math.floor((b[0]-3)/8);a<=Math.floor((b[2]+3)/8);a++) for(let c=Math.floor((b[1]-3)/8);c<=Math.floor((b[3]+3)/8);c++){ const k=a*4096+c; let q=this.g.get(k); if(!q) this.g.set(k,q=[]); q.push(i); } return o; }
+  yakin(x,z){ return this.g.get(Math.floor(x/8)*4096+Math.floor(z/8)); }
+}
+function carp(a,px,pz,nx,nz,de,e,mu,itv=1){ // a aracına, (px,pz) noktasında, n yönünde; durağan engel
+  const m=a.t.m,Iy=a.I[1],rx=px-a.p[0],rz=pz-a.p[2]; const vx=a.v[0]+a.w[1]*rz,vz=a.v[2]-a.w[1]*rx,vn=vx*nx+vz*nz; a.p[0]+=nx*de*itv; a.p[2]+=nz*de*itv; if(vn>=0) return 0; if(a.yum>0){ e*=1-.6*a.yum; mu*=1-.5*a.yum; } const rn=rz*nx-rx*nz,k=1/(1/m+rn*rn/Iy),j=-(1+e)*vn*k; const tx=-nz,tz=nx,vt=vx*tx+vz*tz,rt=rz*tx-rx*tz,kt=1/(1/m+rt*rt/Iy); const jt=kis(-vt*kt,-mu*j,mu*j); const jx=nx*j+tx*jt,jz=nz*j+tz*jt; a.v[0]+=jx/m; a.v[2]+=jz/m; const sy=(a.D.siyir||0)*Math.abs(vt)/(Math.abs(vt)-vn+1e-6); /* sıyırma: 1 tam yandan, 0 kafadan */ a.w[1]+=(rz*jx-rx*jz)/Iy*(1-sy); return -vn; }
+export function engelCarp(a,E,olay){ const t=a.t,p=a.p,R=a.R; let fx=R[2],fz=R[8]; const l=1/Math.hypot(fx,fz); fx*=l; fz*=l; const lx=fz,lz=-fx, cz=-a.zcg; const L=E.yakin(p[0],p[2]); if(!L) return; for(const i of L){ const o=E.L[i]; if(o.kirik) continue; if(o.y1!==undefined&&(p[1]-.35>o.y1||p[1]+.8<o.y0)) continue; if(o.x1===undefined){ const dx=o.x-p[0],dz=o.z-p[2]; if(dx*dx+dz*dz>(o.r+3.2)**2) continue; const X=dx*lx+dz*lz,Z=dx*fx+dz*fz-cz; let qx=kis(X,-t.hw,t.hw),qz=kis(Z,-t.hl,t.hl); let ex=qx-X,ez=qz-Z,d2=ex*ex+ez*ez; if(d2>=o.r*o.r) continue; let nX,nZ,de; if(d2>1e-8){ const d=Math.sqrt(d2); nX=ex/d; nZ=ez/d; de=o.r-d; } else { const ax=t.hw-Math.abs(X),az=t.hl-Math.abs(Z); if(ax<az){ nX=X>0?-1:1; nZ=0; de=ax+o.r; } else { nX=0; nZ=Z>0?-1:1; de=az+o.r; } } const nx=nX*lx+nZ*fx,nz=nX*lz+nZ*fz,wx=p[0]+qx*lx+(qz+cz)*fx,wz=p[2]+qx*lz+(qz+cz)*fz;
+      if(o.hafif){ // devrilen/kırılan parça
+        const vn=-(a.v[0]*nx+a.v[2]*nz); if(vn>1.2){ o.kirik=true; const k=o.hafif/t.m; a.v[0]*=1-k; a.v[2]*=1-k; olay?.('kir',a,vn,wx,p[1],wz,o); } else carp(a,wx,wz,nx,nz,de,.05,.3); continue; }
+      const g=carp(a,wx,wz,nx,nz,de,o.e??.12,.35); if(g>.8) olay?.('carp',a,g,wx,p[1],wz,o,nx,nz); }
+    else { const sx=o.x2-o.x1,sz=o.z2-o.z1,L2=sx*sx+sz*sz; // duvar: dört köşe + uçlar
+      for(let k=0;k<4;k++){ const X=(k&1?1:-1)*t.hw,Z=(k&2?1:-1)*t.hl+cz,wx=p[0]+X*lx+Z*fx,wz=p[2]+X*lz+Z*fz; const u=((wx-o.x1)*sx+(wz-o.z1)*sz)/L2; if(u<0||u>1) continue; const s=1/Math.sqrt(L2),mx=-sz*s,mz=sx*s; const cd=(p[0]-o.x1)*mx+(p[2]-o.z1)*mz,yo=cd>=0?1:-1; const d=((wx-o.x1)*mx+(wz-o.z1)*mz)*yo-(o.k??.2); if(d<0&&d>-1.6){ if(o.hafif){ const vn=-(a.v[0]*mx+a.v[2]*mz)*yo; if(vn>2.2){ o.kirik=true; const q=Math.min(.25,o.hafif/t.m); a.v[0]*=1-q; a.v[2]*=1-q; olay?.('kir',a,vn,wx,p[1],wz,o); break; } } const g=carp(a,wx,wz,mx*yo,mz*yo,-d,.12,.3); if(g>.8) olay?.('carp',a,g,wx,p[1],wz,o,mx*yo,mz*yo); } }
+      if(!o.kirik&&!o.hafif) for(const [ux,uz] of [[o.x1,o.z1],[o.x2,o.z2]]){ const dx=ux-p[0],dz=uz-p[2],X=dx*lx+dz*lz,Z=dx*fx+dz*fz-cz,r=o.k??.2; const qx=kis(X,-t.hw,t.hw),qz=kis(Z,-t.hl,t.hl),ex=qx-X,ez=qz-Z,d2=ex*ex+ez*ez; if(d2<r*r&&d2>1e-8){ const d=Math.sqrt(d2),nX=ex/d,nZ=ez/d,nx=nX*lx+nZ*fx,nz=nX*lz+nZ*fz; const g=carp(a,p[0]+qx*lx+(qz+cz)*fx,p[2]+qx*lz+(qz+cz)*fz,nx,nz,r-d,.12,.35); if(g>.8) olay?.('carp',a,g,ux,p[1],uz,o,nx,nz); } } } } }
+export function aracCarp(a,b,olay){ const dx=b.p[0]-a.p[0],dz=b.p[2]-a.p[2]; if(dx*dx+dz*dz>30||Math.abs(a.p[1]-b.p[1])>1.5) return; const K=[a,b].map(q=>{ let fx=q.R[2],fz=q.R[8]; const l=1/Math.hypot(fx,fz); fx*=l; fz*=l; const c=-q.zcg; return {fx,fz,lx:fz,lz:-fx,cx:q.p[0]+c*fx,cz:q.p[2]+c*fz,hw:q.t.hw,hl:q.t.hl}; }); const [A,B]=K,ex=A.cx-B.cx,ez=A.cz-B.cz; let en=1e9,nx=0,nz=0; for(const Q of K) for(const [ux,uz] of [[Q.fx,Q.fz],[Q.lx,Q.lz]]){ let r=0; for(const W of K) r+=W.hl*Math.abs(W.fx*ux+W.fz*uz)+W.hw*Math.abs(W.lx*ux+W.lz*uz); const c=ex*ux+ez*uz,o=r-Math.abs(c); if(o<=0) return; if(o<en){ en=o; const s=c>=0?1:-1; nx=ux*s; nz=uz*s; } }
+  let sx=0,sz=0,c=0; for(const [P,Q] of [[A,B],[B,A]]) for(let k=0;k<4;k++){ const X=(k&1?1:-1)*P.hw,Z=(k&2?1:-1)*P.hl,wx=P.cx+X*P.lx+Z*P.fx,wz=P.cz+X*P.lz+Z*P.fz,u=(wx-Q.cx)*Q.lx+(wz-Q.cz)*Q.lz,v=(wx-Q.cx)*Q.fx+(wz-Q.cz)*Q.fz; if(Math.abs(u)<=Q.hw+.02&&Math.abs(v)<=Q.hl+.02){ sx+=wx; sz+=wz; c++; } } if(!c){ sx=(A.cx+B.cx)/2; sz=(A.cz+B.cz)/2; c=1; } const px=sx/c,pz=sz/c,ma=a.t.m,mb=b.t.m; const f=en*.6; a.p[0]+=nx*f*mb/(ma+mb); a.p[2]+=nz*f*mb/(ma+mb); b.p[0]-=nx*f*ma/(ma+mb); b.p[2]-=nz*f*ma/(ma+mb);
+  const ax=px-a.p[0],az=pz-a.p[2],bx=px-b.p[0],bz=pz-b.p[2],vx=a.v[0]+a.w[1]*az-b.v[0]-b.w[1]*bz,vz=a.v[2]-a.w[1]*ax-b.v[2]+b.w[1]*bx,vn=vx*nx+vz*nz; if(vn>=0) return; const ra=az*nx-ax*nz,rb=bz*nx-bx*nz,k=1/(1/ma+1/mb+ra*ra/a.I[1]+rb*rb/b.I[1]),j=-1.10*vn*k,tx=-nz,tz=nx,vt=vx*tx+vz*tz,rta=az*tx-ax*tz,rtb=bz*tx-bx*tz,jt=kis(-vt/(1/ma+1/mb+rta*rta/a.I[1]+rtb*rtb/b.I[1]),-.22*j,.22*j),jx=nx*j+tx*jt,jz=nz*j+tz*jt; a.v[0]+=jx/ma; a.v[2]+=jz/ma; a.w[1]+=(az*jx-ax*jz)/a.I[1]*.8; b.v[0]-=jx/mb; b.v[2]-=jz/mb; b.w[1]-=(bz*jx-bx*jz)/b.I[1]*.8; if(-vn>.7) olay?.('arac',a,-vn,px,(a.p[1]+b.p[1])/2,pz,b,nx,nz); }
+
+export const GS=.25; // geri sayım başlamadan önceki kısa pay (sn)
+export class Yaris{
+  // kadro: [{tip, insan, bec}], ilk sıradaki en önde başlar
+  constructor(D,kadro,ops={}){ this.D=D; this.E=ops.engel||new Engel(); this.tur=ops.tur??2; this.olay=ops.olay; this.ls=ops.ls??[.10,.055]; this.durum='bekle'; this.sayac=ops.sayac??4.2; this.t=0; this.A=[]; this.S=[]; this.zor=ops.zor??1;
+    kadro.forEach((k,i)=>{ const a=new Arac(k.tip,D,i); a.koy(-9-i*7.0+D.L,(i%2?-1:1)*2.1); a.insan=!!k.insan; a.kilit=true; a.adi=k.adi; a.iler=-9-i*7; a.ss=a.iler; a.turlar=[]; a.turBas=0; a.bitti=0; a.hayalet=0; a.olay=(t)=>this.olay?.('vites',a,t); this.A.push(a); if(!k.insan||ops.kendi){ const s=new Surucu(a,D,{bec:k.bec??.95,tohum:i+1,hs:ops.hs}); a.sur=s; this.S.push(s); } });
+    this.sira=[...this.A]; this.ben=this.A.find(a=>a.insan)||this.A[0]; }
+  // yola geri koy; hiz>0: yuvarlanarak başlar (geri sayım bitince)
+  sifirla(a,hiz=0){ const D=this.D,s=((a.iler%D.L)+D.L)%D.L,k=Math.round(s/D.ds)%D.n; a.koy(s,hiz?kis(D.pcz[k]*.6,-1.5,1.5):kis(a.kon.d,-1.8,1.8)*(Math.abs(a.kon.d)<6?1:0)); if(hiz){ const i=a.kon.i,n=D.n; a.v=[D.tx[i]*hiz,(D.py[(i+2)%n]-D.py[(i-2+n)%n])/(4*D.ds)*hiz,D.tz[i]*hiz]; for(const t of a.tek) t.om=hiz/t.R; a.vites=hiz<13?2:3; } a.hayalet=2.2; a.hyk=0; if(a.sur) a.sur.sik=0; a.dis=0; a.tersT=0; a.yd=0; if(a.ys){ a.ys=0; this.olay?.('geri',a,0); } this.olay?.('sifirla',a,hiz>0); }
+  // dört teker de yolun dışında mı
+  disari(a){ const D=this.D,R=a.R,o=this._yo??={i:-1,d:0,s:0}; for(const t of a.tek){ let d=t.d,i=t.i; if(!t.temas||i===undefined){ D.konum(a.p[0]+R[0]*t.x+R[2]*t.z,a.p[2]+R[6]*t.x+R[8]*t.z,a.kon.i,o); d=o.d; i=o.i; } if(Math.abs(d)<D.pw[i]+.2) return false; } return true; }
+  // oyuncu dört tekerle yoldan çıkınca 3-2-1; bir tekeri dönerse sayaç silinir, dönmezse aynı hizadan yola konur
+  geriSay(a,dt){ if(!a.insan||a.bitti||a.oto) return; if(!this.disari(a)){ if(a.yd){ a.yd=0; if(a.ys){ a.ys=0; this.olay?.('geri',a,0); } } return; } const h=Math.hypot(a.v[0],a.v[2]); if(!a.yd) a.yh=h; a.yh=Math.max(a.yh,h); a.yd=(a.yd||0)+dt; const k=a.yd<GS?0:Math.min(3,Math.ceil(3+GS-a.yd)); if(k<=0&&a.yd>GS){ const V=a.sur?.V?.[a.kon.i]??20; return this.sifirla(a,kis(Math.min(a.yh,V)*.55,7,16)); } if(k!==(a.ys||0)){ a.ys=k; this.olay?.('geri',a,k); } }
+  adim(dt){ this.t+=dt; if(this.durum==='bekle'){ this.sayac-=dt; if(this.sayac<=0){ this.durum='yaris'; this.t=0; for(const a of this.A){ a.kilit=false; a.turBas=0; } this.olay?.('basla'); } }
+    const A=this.A,D=this.D,L=D.L; for(const a of A){ if(a.sur&&(!a.insan||a.bitti||a.oto)){ if(a.kilit){ a.gaz=.5+.4*Math.sin(this.t*5+a.no*2); a.fren=1; } else { const st=a.sur.adim(dt,A); if(a.bitti){ a.gaz*=.55; if(a.hiz>17) a.fren=Math.max(a.fren,.25); } if(st) this.sifirla(a); } } }
+    for(const a of A){ a.adim(dt); if(a.hayalet>0){ a.hayalet-=dt; if(a.hayalet<.12&&(a.hyk=(a.hyk||0)+dt)<4&&A.some(b=>b!==a&&(b.p[0]-a.p[0])**2+(b.p[2]-a.p[2])**2<23)) a.hayalet=.12; } else a.hyk=0; engelCarp(a,this.E,(...q)=>this.vur(...q)); }
+    for(let i=0;i<A.length;i++) for(let j=i+1;j<A.length;j++) if(!(A[i].hayalet>0)&&!(A[j].hayalet>0)) aracCarp(A[i],A[j],(...q)=>this.vur(...q));
+    if(this.durum==='bekle') return; for(const a of A){ let ds=a.kon.s-(((a.iler%L)+L)%L); if(ds>L/2) ds-=L; if(ds<-L/2) ds+=L; const o=a.iler; a.iler+=kis(ds,-3,3); if(!a.bitti){ const n0=Math.floor(o/L),n1=Math.floor(a.iler/L); if(n1>n0&&n1>a.turlar.length){ const s=this.t-a.turBas; a.turlar.push(s); a.turBas=this.t; if(a.turlar.length>=this.tur){ a.bitti=this.t; a.yer=1+A.filter(b=>b!==a&&b.bitti).length; this.olay?.('bitti',a); } else this.olay?.('tur',a,s); } }
+      // yardım: ters dönme, pist dışı
+      if(a.R[4]<.25&&Math.hypot(...a.v)<4) a.tersT+=dt; else a.tersT=0; if(a.tersT>1.6&&!a.yd) this.sifirla(a); if(Math.abs(a.kon.d)>D.pw[a.kon.i]+24) a.dis=(a.dis||0)+dt; else a.dis=0; if(a.dis>3) this.sifirla(a); }
+    this.geriSay(this.ben,dt);
+    this.sira.sort((a,b)=>(a.bitti&&b.bitti)?a.bitti-b.bitti:(a.bitti?-1:b.bitti?1:b.iler-a.iler));
+    // rakip temposu: oyuncuya göre çok hafif ayar
+    const ben=this.ben; if(ben.insan&&!ben.bitti) for(const s of this.S){ if(s.a===ben) continue; const f=s.a.iler-ben.iler; const h=1-kis((f-22)/520,-this.ls[1],this.ls[0]); s.lastik+=(h-s.lastik)*Math.min(1,dt*.4); } }
+  vur(tur,a,g,...q){ if(tur==='carp'){ a.hasar=Math.min(1,a.hasar+Math.max(0,g-3)*.018*a.t.kir()); } else if(tur==='arac'){ const b=q[3]; const h=Math.max(0,g-3)*.010; a.hasar=Math.min(1,a.hasar+h*a.t.kir()); b.hasar=Math.min(1,b.hasar+h*b.t.kir()); } this.olay?.(tur,a,g,...q); }
+}
+const SAG={poyraz:5,lodos:7,karayel:8,meltem:3,yildiz:5,boran:10}; for(const k in TIP) TIP[k].kir=()=>1.5-SAG[k]*.1;

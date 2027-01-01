@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Çift Başlı: Konya’da kartalla uçma oyunu | Jeton</title><!--ara--><link rel="canonical" href="https://jetonoyun.github.io/oyunlar/cift-basli/"><meta property="og:site_name" content="Jeton"><meta property="og:type" content="website"><meta property="og:url" content="https://jetonoyun.github.io/oyunlar/cift-basli/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Çift Başlı","description":"Selçuklu kartalıyla Konya’nın üstünde uç, sekiz yıldızı topla.","url":"https://jetonoyun.github.io/oyunlar/cift-basli/","image":"https://jetonoyun.github.io/kapak/cift-basli.jpg","inLanguage":"tr","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"isPartOf":{"@type":"WebSite","name":"Jeton","url":"https://jetonoyun.github.io/"}}</script><!--/ara-->
+<meta name="description" content="Konya’nın üstünde Selçuklu’nun çift başlı kartalıyla uçtuğun ücretsiz 3D tarayıcı oyunu. Mevlâna, Alaaddin, Sille, Meke ve Tuz Gölü’nü gez, sekiz yıldızı topla.">
+<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:title" content="Çift Başlı: Konya’da kartalla uçma oyunu"><meta property="og:description" content="Konya’nın üstünde Selçuklu’nun çift başlı kartalıyla uçtuğun ücretsiz 3D tarayıcı oyunu. Mevlâna, Alaaddin, Sille, Meke ve Tuz Gölü’nü gez, sekiz yıldızı topla."><meta property="og:image" content="kapak.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12303a"><link rel="icon" href="ikon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="ikon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Çift Başlı","description":"Konya’nın üstünde Selçuklu’nun çift başlı kartalıyla uçtuğun ücretsiz 3D tarayıcı oyunu. Mevlâna, Alaaddin, Sille, Meke ve Tuz Gölü’nü gez, sekiz yıldızı topla.","inLanguage":"tr","playMode":"SinglePlayer","gamePlatform":"Web tarayıcısı","applicationCategory":"Game","isAccessibleForFree":true}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Alegreya+Sans:wght@500;700&display=swap">
+<link rel="stylesheet" href="game.css">
+<script type="importmap">{"imports":{"three":"./three/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./three/BufferGeometryUtils.js"}}</script></head>
+<body class="menu">
+<canvas id="c" aria-label="Konya üstünde uçan çift başlı kartal"></canvas>
+<div id="hud"><div id="stars"></div><button id="menuB" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div id="mark"><i></i><b></b><span></span></div>
+<div id="num"><p><b id="spd">0</b>km/sa</p><p><b id="alt">0</b>metre</p><p><b id="tuy">0</b>tüy</p></div>
+<div id="toast" role="status"></div>
+<section id="bilgi" aria-live="polite"><h2 id="bT"></h2><button id="bX" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="bB"></div><b id="bF"></b><i id="bS"></i></section>
+<div id="stick" hidden><i></i></div>
+<button id="flap" class="act"><svg viewBox="0 0 48 32"><path d="M24 14C19 5 11 3 2 5c3 2 5 4 6 7 2 0 4 1 5 3 2 0 4 1 5 4l6 8 6-8c1-3 3-4 5-4 1-2 3-3 5-3 1-3 3-5 6-7-9-2-17 0-22 9z"/></svg>Kanat</button>
+<button id="dive" class="act"><svg viewBox="0 0 32 32"><path d="M16 29 7 6c4 1 7 3 9 6 2-3 5-5 9-6z"/></svg>Dalış</button></div>
+<div id="title"><h1>Çift Başlı</h1><p>Selçuklu’nun yıldızı sekiz parçaya bölündü ve Konya’ya dağıldı. Yedisini bul, sonuncusu Mevlâna’da seni bekliyor.</p><button id="go" class="go">Uç</button><p id="help"></p></div>
+<div id="modal" hidden><article role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT"></h2><p id="mP"></p><div id="mB"></div></article></div>
+<noscript><p style="position:fixed;inset:auto 0 0;z-index:10;margin:0;padding:20px;text-align:center;background:#1b120c">Bu oyun için tarayıcında JavaScript açık olmalı.</p></noscript>
+<div id="load"><h1>Çift Başlı</h1><u><i id="lb"></i></u><p id="lt">Ova seriliyor</p></div>
+<script type="module" src="main.js"></script></body></html>
