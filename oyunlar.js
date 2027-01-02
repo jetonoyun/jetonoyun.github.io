@@ -5,6 +5,7 @@
 export const OYUNLAR=[
  {id:'ralli',ad:'Göreme Rallisi',renk:'#b26a12',t:['aksiyon'],yildiz:1,rozet:'Salonun yıldızı',film:1,s:'Altı ralli arabasından birini seç, beş rakiple karda, buzda ve ıslak yolda yarış.'},
  {id:'yarik-deniz',taban:'ralli',ad:'Yarık Deniz',renk:'#0d7f92',t:['aksiyon'],yildiz:1,rozet:'Yeni ralli',film:1,s:'İkiye ayrılan denizin dibinde ralli: mercanlar, batık gemi, karanlık çukur ve üstünden atlayan balina.'},
+ {id:'cilgin-esek',ad:'Çılgın Eşek',renk:'#c62a22',t:['aksiyon'],rozet:'Yeni geldi',film:1,s:'Sadi’yle Alaaddin Tepesi’nin çevresinde kaçan eşeği kovala, arabalardan kaç, topa basma.'},
  {id:'buzgu',ad:'Büzgü',renk:'#2f5fa8',t:['sakin'],yeni:1,film:1,s:'Kumaş dünyayı dikip büz, kopan düğmeyi evine götür. 24 bölüm.'},
  {id:'yokum',ad:'Ben Yokum',renk:'#c2462a',t:['sakin','iki'],yeni:1,film:1,s:'Kendini odaya boya, meraklı kedi seni bulamasın. Arkadaşına da meydan oku.'},
  {id:'kiymik',t:['aksiyon'],ad:'Kıymık',renk:'#6a4bb0',film:1,s:'Botlarla 5’e 5 takım savaşı. Dört harita, kıymık toplayıp güçlen.'},
